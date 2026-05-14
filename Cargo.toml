@@ -1,0 +1,28 @@
+[package]
+name = "ax-array"
+version = "0.1.0"
+edition = "2024"
+authors = ["Bagus Dwi Harianto robbymangkualam2000@gmail.com"]
+license = "MIT"
+repository = "https://github.com/robby031/axhash"
+description = "Standalone flat open-addressing table engine with SIMD group probing and mirror-sentinel metadata."
+keywords = ["hashtable", "open-addressing", "simd", "no_std", "engine"]
+categories = ["data-structures", "algorithms"]
+readme = "README.md"
+
+[features]
+default = ["std"]
+metrics = []
+std = ["axhash-core/std"]
+
+[dependencies]
+axhash-core = "0.9.0"
+
+[dev-dependencies]
+criterion = "0.8"
+hashbrown = "0.17"
+ax-rnd = "0.1"
+
+[[bench]]
+name = "bench_engine"
+harness = false
