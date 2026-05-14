@@ -7,7 +7,7 @@
 //!
 //! It is intentionally low-level. Higher-level ergonomics (Entry API,
 //! HashSet, std-parity) live in `ax-hashmap`. Concurrent sharding lives
-//! in `axhash-dashmap`.
+//! in `ax-dashmap`.
 
 #![cfg_attr(not(feature = "std"), no_std)]
 

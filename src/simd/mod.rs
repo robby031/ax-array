@@ -5,8 +5,8 @@ use crate::backends::flat_array::{DELETED, EMPTY};
 
 const GROUP_WIDTH: usize = 16;
 
-/// Bit mask representing which lanes in a 16-byte SIMD group match.
-/// Bit i is set if lane i matched the predicate.
+// Bit mask representing which lanes in a 16 byte SIMD group match.
+// Bit i is set if lane i matched the predicate.
 #[derive(Copy, Clone)]
 pub struct BitMask(u16);
 
@@ -48,11 +48,6 @@ impl Iterator for BitMaskIter {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Dispatch: compile-time target selection, zero runtime branch.
-// ---------------------------------------------------------------------------
-
-/// Return a bitmask of lanes equal to `fp`.
 #[inline(always)]
 pub(crate) unsafe fn match_byte(meta: *const u8, fp: u8) -> BitMask {
     unsafe {
@@ -69,7 +64,7 @@ pub(crate) unsafe fn match_byte(meta: *const u8, fp: u8) -> BitMask {
     }
 }
 
-/// Return a bitmask of lanes equal to `EMPTY`.
+// Return a bitmask of lanes equal to EMPTY.
 #[inline(always)]
 pub(crate) unsafe fn match_empty(meta: *const u8) -> BitMask {
     unsafe {
@@ -86,7 +81,7 @@ pub(crate) unsafe fn match_empty(meta: *const u8) -> BitMask {
     }
 }
 
-/// Return a bitmask of lanes equal to `EMPTY` or `DELETED`.
+// Return a bitmask of lanes equal to EMPTY or DELETED.
 #[allow(dead_code)]
 #[inline(always)]
 pub(crate) unsafe fn match_empty_or_deleted(meta: *const u8) -> BitMask {
@@ -104,7 +99,7 @@ pub(crate) unsafe fn match_empty_or_deleted(meta: *const u8) -> BitMask {
     }
 }
 
-/// Return a bitmask of lanes equal to `DELETED`.
+// Return a bitmask of lanes equal to DELETED.
 #[allow(dead_code)]
 #[inline(always)]
 pub(crate) unsafe fn match_deleted(meta: *const u8) -> BitMask {
@@ -122,10 +117,6 @@ pub(crate) unsafe fn match_deleted(meta: *const u8) -> BitMask {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Scalar fallbacks
-// ---------------------------------------------------------------------------
-
 fn scalar_match_byte(meta: *const u8, fp: u8) -> BitMask {
     let mut mask = 0u16;
     for i in 0..GROUP_WIDTH {
@@ -138,6 +129,7 @@ fn scalar_match_byte(meta: *const u8, fp: u8) -> BitMask {
     BitMask(mask)
 }
 
+// Fallback
 fn scalar_match_empty(meta: *const u8) -> BitMask {
     let mut mask = 0u16;
     for i in 0..GROUP_WIDTH {
@@ -176,10 +168,6 @@ fn scalar_match_deleted(meta: *const u8) -> BitMask {
     }
     BitMask(mask)
 }
-
-// ---------------------------------------------------------------------------
-// Bench helpers (still present for any internal benchmarks)
-// ---------------------------------------------------------------------------
 
 #[doc(hidden)]
 pub unsafe fn bench_match_byte(meta: *const u8, fp: u8) -> BitMask {

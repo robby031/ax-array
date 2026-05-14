@@ -16,7 +16,6 @@ fn main() {
     let size = 100_000;
     let keys = random_keys(size);
 
-    // ============ Phase 1: mixed end-to-end (matches bench) ============
     let t0 = Instant::now();
     let mut table = FlatArray::with_capacity_and_hasher(size, AxBuildHasher::default());
     let build_time = t0.elapsed();
@@ -54,16 +53,34 @@ fn main() {
     println!("Build           : {:?}", build_time);
     println!("Total ops       : {:?}", total);
     println!();
-    println!("Insert  {:>6} ops  {:>10?}  avg {:?}", insert_count, insert_time, insert_time / insert_count as u32);
-    println!("Get     {:>6} ops  {:>10?}  avg {:?}", get_count, get_time, get_time / get_count as u32);
-    println!("Remove  {:>6} ops  {:>10?}  avg {:?}", remove_count, remove_time, remove_time / remove_count as u32);
+    println!(
+        "Insert  {:>6} ops  {:>10?}  avg {:?}",
+        insert_count,
+        insert_time,
+        insert_time / insert_count as u32
+    );
+    println!(
+        "Get     {:>6} ops  {:>10?}  avg {:?}",
+        get_count,
+        get_time,
+        get_time / get_count as u32
+    );
+    println!(
+        "Remove  {:>6} ops  {:>10?}  avg {:?}",
+        remove_count,
+        remove_time,
+        remove_time / remove_count as u32
+    );
     println!();
 
     let accounted = insert_time + get_time + remove_time;
     println!("Accounted       : {:?}", accounted);
-    println!("Unaccounted     : {:?}  ({} ns/iter overhead from Instant calls?)",
+    println!(
+        "Unaccounted     : {:?}  ({} ns/iter overhead from Instant calls?)",
         total.saturating_sub(accounted),
-        total.saturating_sub(accounted).as_nanos() / (insert_count + get_count + remove_count) as u128);
+        total.saturating_sub(accounted).as_nanos()
+            / (insert_count + get_count + remove_count) as u128
+    );
     println!();
 
     println!("--- Final state ---");
@@ -74,8 +91,6 @@ fn main() {
     println!("resize_count    : {}", table.resize_count());
     println!();
 
-    // ============ Phase 2: pure insert at SAME final state, no remove ============
-    // Compare against pure-insert profile to see if remove is the slow op.
     println!("=== Pure insert (no removes, same key set) ===");
     let t0 = Instant::now();
     let mut table2 = FlatArray::with_capacity_and_hasher(size, AxBuildHasher::default());
@@ -83,11 +98,19 @@ fn main() {
         table2.insert(keys[i], i as u64);
     }
     let pure_insert = t0.elapsed();
-    println!("100k pure inserts: {:?}  ({:.2} ns/op)", pure_insert, pure_insert.as_nanos() as f64 / size as f64);
-    println!("len={}, cap={}, tombstones={}", table2.len(), table2.capacity(), table2.tombstone_count());
+    println!(
+        "100k pure inserts: {:?}  ({:.2} ns/op)",
+        pure_insert,
+        pure_insert.as_nanos() as f64 / size as f64
+    );
+    println!(
+        "len={}, cap={}, tombstones={}",
+        table2.len(),
+        table2.capacity(),
+        table2.tombstone_count()
+    );
     drop(table2);
 
-    // ============ Phase 3: just remove a populated table ============
     println!();
     println!("=== Pure remove (populated table, then remove 20k) ===");
     let mut table3 = FlatArray::with_capacity_and_hasher(size, AxBuildHasher::default());
@@ -101,11 +124,12 @@ fn main() {
         }
     }
     let pure_remove = t0.elapsed();
-    println!("20k removes      : {:?}  ({:.2} ns/op)", pure_remove, pure_remove.as_nanos() as f64 / 20_000.0);
+    println!(
+        "20k removes      : {:?}  ({:.2} ns/op)",
+        pure_remove,
+        pure_remove.as_nanos() as f64 / 20_000.0
+    );
 
-    // ============ Phase 4: correctness cross-check vs std::HashMap ============
-    // Exercises the insert-with-tombstones path heavily: random interleaved
-    // insert / remove / re-insert, then verify every key matches std behaviour.
     println!();
     println!("=== Correctness cross-check vs std::HashMap ===");
     use std::collections::HashMap;
@@ -140,7 +164,14 @@ fn main() {
     }
     assert_eq!(ax.len(), reference.len(), "final len mismatch");
     for (&k, &v) in reference.iter() {
-        assert_eq!(ax.get(&k).map(|(_, v)| *v), Some(v), "final state missing key {k}");
+        assert_eq!(
+            ax.get(&k).map(|(_, v)| *v),
+            Some(v),
+            "final state missing key {k}"
+        );
     }
-    println!("OK — 500k random ops + full state match ({} live keys)", reference.len());
+    println!(
+        "OK — 500k random ops + full state match ({} live keys)",
+        reference.len()
+    );
 }

@@ -10,9 +10,6 @@ impl<K: Eq + Hash, V, S: BuildHasher> FlatArray<K, V, S> {
         self.len >= self.resize_threshold
     }
 
-    /// Allocate a fresh backing block of `new_cap` slots, rehash every live
-    /// entry into it, then free the old allocation. Used by both `resize`
-    /// (grow) and `compact` (same capacity, drop tombstones).
     fn rehash_into(&mut self, new_cap: usize) {
         let (new_ptr, new_meta) = Self::alloc_table(new_cap);
         let new_data = new_ptr.as_ptr();
@@ -31,16 +28,40 @@ impl<K: Eq + Hash, V, S: BuildHasher> FlatArray<K, V, S> {
                     state.finish()
                 };
                 let fp = Self::fingerprint(hash);
-                let mut idx = (hash as usize) & new_mask;
-                loop {
-                    if unsafe { *new_meta.add(idx) } == EMPTY {
-                        unsafe {
-                            (*new_data.add(idx)).write(slot);
-                            *new_meta.add(idx) = fp;
+
+                #[cfg(feature = "std")]
+                {
+                    let mut group_idx = ((hash as usize) & new_mask) & !15;
+                    let mut stride = 1usize;
+                    loop {
+                        let meta_ptr = unsafe { new_meta.add(group_idx) };
+                        let empty_mask = unsafe { crate::simd::match_empty(meta_ptr) };
+                        if let Some(bit) = empty_mask.lowest_set_bit() {
+                            let pos = group_idx + bit;
+                            unsafe {
+                                (*new_data.add(pos)).write(slot);
+                                *new_meta.add(pos) = fp;
+                            }
+                            break;
                         }
-                        break;
+                        group_idx = group_idx.wrapping_add(stride.wrapping_mul(16)) & new_mask;
+                        stride = stride.wrapping_add(1);
                     }
-                    idx = (idx + 1) & new_mask;
+                }
+
+                #[cfg(not(feature = "std"))]
+                {
+                    let mut idx = (hash as usize) & new_mask;
+                    loop {
+                        if unsafe { *new_meta.add(idx) } == EMPTY {
+                            unsafe {
+                                (*new_data.add(idx)).write(slot);
+                                *new_meta.add(idx) = fp;
+                            }
+                            break;
+                        }
+                        idx = (idx + 1) & new_mask;
+                    }
                 }
             }
         }

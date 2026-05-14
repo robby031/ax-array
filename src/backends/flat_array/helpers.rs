@@ -28,27 +28,22 @@ pub fn prefetch_ptr<T>(p: *const T) {
 pub fn prefetch_ptr<T>(_p: *const T) {}
 
 impl<K, V, S> FlatArray<K, V, S> {
-    /// Layout of the single backing allocation for `cap` slots, plus the byte
-    /// offset at which the meta region starts (`= cap * size_of::<Slot>()`).
     pub(crate) fn alloc_layout(cap: usize) -> (Layout, usize) {
         let slot_size = mem::size_of::<Slot<K, V>>();
         let slot_align = mem::align_of::<Slot<K, V>>().max(1);
         let data_bytes = slot_size
             .checked_mul(cap)
             .expect("FlatArray allocation size overflow");
-        // meta is `cap` bytes of u8 (align 1) appended after the data region.
+
         let total = data_bytes
             .checked_add(cap)
             .expect("FlatArray allocation size overflow");
+
         let layout = Layout::from_size_align(total, slot_align)
             .expect("FlatArray allocation layout invalid");
         (layout, data_bytes)
     }
 
-    /// Allocate a fresh backing block for `cap` slots. The meta region is
-    /// initialized to `EMPTY`; the data region is left uninitialized.
-    ///
-    /// Returns `(data_base, meta_ptr)`.
     pub(crate) fn alloc_table(cap: usize) -> (NonNull<MaybeUninit<Slot<K, V>>>, *mut u8) {
         let (layout, meta_off) = Self::alloc_layout(cap);
         // SAFETY: `cap >= 16`, so the layout has non-zero size.
@@ -58,12 +53,12 @@ impl<K, V, S> FlatArray<K, V, S> {
             None => alloc::alloc::handle_alloc_error(layout),
         };
         let meta = unsafe { raw.add(meta_off) };
-        // SAFETY: `meta` points to `cap` writable bytes within the allocation.
+        // SAFETY meta
         unsafe { core::ptr::write_bytes(meta, EMPTY, cap) };
         (base.cast(), meta)
     }
 
-    /// Pointer to the data region (slot 0).
+    // Pointer to the data region (slot 0).
     #[inline(always)]
     pub(crate) fn data_ptr(&self) -> *mut MaybeUninit<Slot<K, V>> {
         self.ptr.as_ptr()
@@ -82,7 +77,9 @@ impl<K, V, S> FlatArray<K, V, S> {
     }
 
     pub unsafe fn data_write(&mut self, idx: usize, slot: Slot<K, V>) {
-        unsafe { (*self.data_ptr().add(idx)).write(slot); }
+        unsafe {
+            (*self.data_ptr().add(idx)).write(slot);
+        }
     }
 
     pub unsafe fn data_drop(&mut self, idx: usize) {
@@ -118,8 +115,8 @@ impl<K, V, S> FlatArray<K, V, S> {
         self.probe_histogram_miss[bucket].fetch_add(1, Ordering::Relaxed);
     }
 
-    /// Records histogram + probe count + total probes in one call.
-    /// Intentionally skips max_probe CAS loop — too expensive on hot write path.
+    // Records histogram + probe count + total probes in one call.
+    // Intentionally skips max_probe CAS loop — too expensive on hot write path.
     #[cfg(feature = "metrics")]
     #[inline]
     pub fn record_write_metrics(&self, probe_len: usize) {

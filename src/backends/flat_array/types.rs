@@ -11,16 +11,8 @@ pub struct Slot<K, V> {
     pub value: V,
 }
 
-/// Flat open-addressing table.
-///
-/// The data slots and the metadata bytes share a **single backing
-/// allocation** with layout `[data: cap × MaybeUninit<Slot>][meta: cap × u8]`.
-/// Keeping them contiguous improves TLB locality and lets the hardware
-/// prefetcher correlate the control-byte scan with the slot it points at.
 pub struct FlatArray<K, V, S> {
-    /// Base of the single backing allocation; also the data-region pointer.
     pub(crate) ptr: NonNull<MaybeUninit<Slot<K, V>>>,
-    /// Cached pointer to the meta region (`ptr` byte-offset by `cap * size_of::<Slot>()`).
     pub(crate) meta: *mut u8,
     pub(crate) mask: usize,
     pub(crate) len: usize,
@@ -46,8 +38,6 @@ pub struct FlatArray<K, V, S> {
     pub peak_capacity: AtomicU64,
 }
 
-// SAFETY: the backing allocation is uniquely owned by the `FlatArray`. The
-// raw pointers behave exactly like the `Box<[..]>` fields they replaced, so
-// the auto-trait bounds are the same: send/sync iff the contents are.
+// SAFETY threads.
 unsafe impl<K: Send, V: Send, S: Send> Send for FlatArray<K, V, S> {}
 unsafe impl<K: Sync, V: Sync, S: Sync> Sync for FlatArray<K, V, S> {}

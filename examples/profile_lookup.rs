@@ -36,12 +36,11 @@ fn main() {
     let keys = random_keys(size);
     let iters = 200u32;
 
-    // Build ax-array
     let mut ax = FlatArray::with_capacity_and_hasher(size, AxBuildHasher::default());
     for i in 0..size {
         ax.insert(keys[i], i as u64);
     }
-    // Build hashbrown
+
     let mut hb: hashbrown::HashMap<u64, u64, AxBuildHasher> =
         hashbrown::HashMap::with_capacity_and_hasher(size, AxBuildHasher::default());
     for i in 0..size {
@@ -50,9 +49,11 @@ fn main() {
 
     let build = AxBuildHasher::default();
 
-    println!("=== Lookup-hit breakdown (size={}, {} iters) ===\n", size, iters);
+    println!(
+        "=== Lookup-hit breakdown (size={}, {} iters) ===\n",
+        size, iters
+    );
 
-    // 1. Hash-only cost
     bench("hash only (axhash)", iters, || {
         for &k in &keys {
             let mut h = build.build_hasher();
@@ -61,14 +62,12 @@ fn main() {
         }
     });
 
-    // 2. ax-array full lookup
     bench("ax-array get()", iters, || {
         for &k in &keys {
             black_box(ax.get(&k));
         }
     });
 
-    // 3. ax-array get_with_hash (skip internal hash dispatch)
     bench("ax-array get_with_hash()", iters, || {
         for &k in &keys {
             let mut h = build.build_hasher();
@@ -78,14 +77,12 @@ fn main() {
         }
     });
 
-    // 4. hashbrown full lookup
     bench("hashbrown get()", iters, || {
         for &k in &keys {
             black_box(hb.get(&k));
         }
     });
 
-    // 5. sequential keys lookup (cache-friendly order) vs random order
     let mut shuffled = keys.clone();
     let mut rng = ax_rnd::rng(0x9999);
     for i in (1..shuffled.len()).rev() {

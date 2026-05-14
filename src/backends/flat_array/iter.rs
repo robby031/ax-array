@@ -1,8 +1,8 @@
 use core::mem::MaybeUninit;
 
-use super::types::{EMPTY, DELETED, Slot};
+use super::types::{DELETED, EMPTY, Slot};
 
-/// Metadata-scanning iterator.
+// Metadata-scanning iterator.
 pub struct Iter<'a, K, V> {
     pub meta: &'a [u8],
     pub data: &'a [MaybeUninit<Slot<K, V>>],
@@ -26,7 +26,7 @@ impl<'a, K, V> Iterator for Iter<'a, K, V> {
     }
 }
 
-/// Metadata-scanning mutable iterator.
+// Metadata-scanning mutable iterator.
 pub struct IterMut<'a, K, V> {
     pub meta: &'a [u8],
     pub data: &'a mut [MaybeUninit<Slot<K, V>>],

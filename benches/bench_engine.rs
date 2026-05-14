@@ -25,7 +25,8 @@ fn bench_insert_sequential(c: &mut Criterion) {
 
         group.bench_with_input(BenchmarkId::new("hashbrown", size), &size, |b, &size| {
             b.iter(|| {
-                let mut table = hashbrown::HashMap::with_capacity_and_hasher(size, AxBuildHasher::default());
+                let mut table =
+                    hashbrown::HashMap::with_capacity_and_hasher(size, AxBuildHasher::default());
                 for i in 0u64..size as u64 {
                     table.insert(i, i);
                 }
@@ -52,7 +53,8 @@ fn bench_insert_random(c: &mut Criterion) {
 
         group.bench_with_input(BenchmarkId::new("hashbrown", size), &size, |b, &size| {
             b.iter(|| {
-                let mut table = hashbrown::HashMap::with_capacity_and_hasher(size, AxBuildHasher::default());
+                let mut table =
+                    hashbrown::HashMap::with_capacity_and_hasher(size, AxBuildHasher::default());
                 for i in 0..size {
                     table.insert(keys[i], i as u64);
                 }
@@ -68,7 +70,8 @@ fn bench_lookup_hit(c: &mut Criterion) {
     for size in [1_000, 10_000, 100_000] {
         let keys = random_keys(size);
         let mut ax_table = FlatArray::with_capacity_and_hasher(size, AxBuildHasher::default());
-        let mut hb_table = hashbrown::HashMap::with_capacity_and_hasher(size, AxBuildHasher::default());
+        let mut hb_table =
+            hashbrown::HashMap::with_capacity_and_hasher(size, AxBuildHasher::default());
         for i in 0..size {
             ax_table.insert(keys[i], i as u64);
             hb_table.insert(keys[i], i as u64);
@@ -99,7 +102,8 @@ fn bench_lookup_miss(c: &mut Criterion) {
         let keys = random_keys(size);
         let miss_keys: Vec<u64> = keys.iter().map(|k| k.wrapping_add(1)).collect();
         let mut ax_table = FlatArray::with_capacity_and_hasher(size, AxBuildHasher::default());
-        let mut hb_table = hashbrown::HashMap::with_capacity_and_hasher(size, AxBuildHasher::default());
+        let mut hb_table =
+            hashbrown::HashMap::with_capacity_and_hasher(size, AxBuildHasher::default());
         for i in 0..size {
             ax_table.insert(keys[i], i as u64);
             hb_table.insert(keys[i], i as u64);
@@ -143,7 +147,8 @@ fn bench_remove(c: &mut Criterion) {
 
         group.bench_with_input(BenchmarkId::new("hashbrown", size), &size, |b, &size| {
             b.iter(|| {
-                let mut table = hashbrown::HashMap::with_capacity_and_hasher(size, AxBuildHasher::default());
+                let mut table =
+                    hashbrown::HashMap::with_capacity_and_hasher(size, AxBuildHasher::default());
                 for i in 0..size {
                     table.insert(keys[i], i as u64);
                 }
@@ -178,7 +183,8 @@ fn bench_mixed(c: &mut Criterion) {
 
     group.bench_function("hashbrown", |b| {
         b.iter(|| {
-            let mut table = hashbrown::HashMap::with_capacity_and_hasher(size, AxBuildHasher::default());
+            let mut table =
+                hashbrown::HashMap::with_capacity_and_hasher(size, AxBuildHasher::default());
             for i in 0..size {
                 table.insert(keys[i], i as u64);
                 if i % 3 == 0 {

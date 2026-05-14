@@ -47,7 +47,7 @@ pub(crate) unsafe fn sse2_match_deleted(meta: *const u8) -> BitMask {
     BitMask(_mm_movemask_epi8(eq) as u16)
 }
 
-// Fallback stubs for non-x86_64 targets
+// Fallback stubs for non x86_64 targets
 #[cfg(not(target_arch = "x86_64"))]
 #[allow(dead_code)]
 pub(crate) unsafe fn sse2_match_byte(_meta: *const u8, _fp: u8) -> BitMask {
